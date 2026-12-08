@@ -19,7 +19,7 @@ class ProviderError(Exception):
 
 
 def _tomtom_key():
-    key = os.environ.get("TOMTOM_API_KEY")
+    key = os.environ.get("TOMTOM_API_KEY", "").strip()
     if not key:
         raise ProviderError("Server is missing TOMTOM_API_KEY.")
     return key
