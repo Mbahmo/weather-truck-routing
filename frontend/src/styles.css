@@ -1,0 +1,66 @@
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body { font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: #0f172a; }
+
+.app { display: flex; height: 100%; }
+.sidebar { width: 400px; flex-shrink: 0; overflow-y: auto; padding: 16px; border-right: 1px solid #e2e8f0; background: #f8fafc; }
+.sidebar h1 { font-size: 18px; margin: 0 0 12px; }
+.map-area { position: relative; flex: 1; }
+.map { position: absolute; inset: 0; }
+
+.plan-form { display: grid; gap: 10px; margin-bottom: 16px; }
+.plan-form label { display: grid; gap: 4px; font-weight: 600; font-size: 12px; color: #475569; }
+.plan-form input, .plan-form select { font: inherit; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; }
+.plan-form .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.plan-form button { font: inherit; font-weight: 600; padding: 9px; border: 0; border-radius: 6px; background: #1d4ed8; color: #fff; cursor: pointer; }
+.plan-form button:disabled { background: #93c5fd; cursor: wait; }
+
+.error { color: #b91c1c; background: #fee2e2; padding: 8px 10px; border-radius: 6px; }
+.trip { font-weight: 600; margin: 0 0 6px; }
+.recommendation { margin: 0 0 10px; padding: 8px 10px; background: #dbeafe; border-radius: 6px; }
+
+.route-card { display: block; width: 100%; text-align: left; font: inherit; color: inherit; margin-bottom: 8px; padding: 10px; border: 2px solid #e2e8f0; border-radius: 8px; background: #fff; cursor: pointer; }
+.route-card.selected { border-color: #1d4ed8; }
+.route-head { display: flex; align-items: center; gap: 8px; }
+.route-head .rank { margin-left: auto; color: #64748b; }
+.badge { font-size: 11px; font-weight: 700; color: #fff; background: #16a34a; padding: 1px 6px; border-radius: 10px; }
+.route-stats { display: flex; gap: 12px; margin-top: 4px; }
+.route-stats.small { font-size: 12px; color: #475569; }
+.risk-bar { display: flex; height: 8px; margin-top: 8px; border-radius: 4px; overflow: hidden; background: #e2e8f0; }
+.warn { margin: 6px 0 0; color: #7e22ce; font-weight: 600; font-size: 12px; }
+
+.checkpoints summary { cursor: pointer; font-weight: 600; margin: 12px 0 6px; }
+.checkpoints table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.checkpoints th { text-align: left; color: #64748b; font-weight: 600; border-bottom: 1px solid #e2e8f0; padding: 4px; }
+.checkpoints td { padding: 3px 4px; border-bottom: 1px solid #f1f5f9; }
+.checkpoints tbody tr { cursor: pointer; }
+.checkpoints tbody tr:hover { background: #eff6ff; }
+.hint { font-size: 11px; color: #64748b; }
+
+.pill { display: inline-block; padding: 0 6px; border-radius: 8px; color: #fff; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: -1px; }
+.level-0 { background: #16a34a; }
+.level-1 { background: #eab308; }
+.level-2 { background: #f97316; }
+.level-3 { background: #dc2626; }
+.level-4 { background: #7e22ce; }
+
+.slider { position: absolute; left: 16px; right: 16px; bottom: 30px; padding: 10px 14px; background: rgba(255, 255, 255, 0.95); border-radius: 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); }
+.slider-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.slider-head .truck { margin-left: auto; color: #475569; }
+.slider input { width: 100%; margin: 8px 0 2px; accent-color: #1d4ed8; }
+.slider-scale { display: flex; justify-content: space-between; font-size: 11px; color: #64748b; }
+
+.legend { position: absolute; top: 12px; left: 12px; display: flex; gap: 10px; padding: 6px 10px; font-size: 12px; background: rgba(255, 255, 255, 0.95); border-radius: 6px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15); }
+.hover-info { position: absolute; top: 48px; left: 12px; padding: 6px 10px; font-size: 12px; background: rgba(255, 255, 255, 0.95); border-radius: 6px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15); pointer-events: none; }
+
+.route-label { font: 12px system-ui, sans-serif; padding: 3px 8px; border: 1px solid #94a3b8; border-radius: 12px; background: #fff; color: #334155; cursor: pointer; white-space: nowrap; }
+.route-label.selected { border-color: #1d4ed8; background: #1d4ed8; color: #fff; z-index: 2; }
+.truck-marker { font-size: 22px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4)); pointer-events: none; }
+.popup { font-size: 12px; display: grid; gap: 2px; }
+.popup .reason { color: #475569; }
+
+@media (max-width: 800px) {
+  .app { flex-direction: column; }
+  .sidebar { width: 100%; max-height: 50%; border-right: 0; border-bottom: 1px solid #e2e8f0; }
+}
