@@ -1,6 +1,7 @@
 """Third-party APIs: TomTom (geocoding, truck routing) and Open-Meteo (hourly forecast)."""
 
 import os
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from urllib.parse import quote
@@ -102,12 +103,35 @@ def truck_routes(stops, depart_at, load_lb, max_alternatives):
     return routes
 
 
+# Forecasts update hourly; reuse them across requests on a warm instance so repeated plans
+# don't spend Open-Meteo's per-minute location quota. {(node, start): (fetched_at, end, series)}
+_CACHE = {}
+CACHE_TTL_S = 30 * 60
+
+
 def hourly_weather(nodes, start, end):
-    """Hourly forecast per (lat, lon) node for UTC hours start..end inclusive.
+    """Hourly forecast per (lat, lon) node for UTC hours start..end inclusive (series may run longer).
 
     Returns {node: {"wind": [...], "gust": [...], "rain": [...], "snow": [...]}} where index 0 is `start`.
     Wind in mph; rain (rain + showers) and snow in inches per hour.
     """
+    now = time.monotonic()
+    out, missing = {}, []
+    for node in nodes:
+        hit = _CACHE.get((node, start))
+        if hit and now - hit[0] < CACHE_TTL_S and hit[1] >= end:
+            out[node] = hit[2]
+        else:
+            missing.append(node)
+    if len(_CACHE) > 20_000:
+        _CACHE.clear()
+    out.update(_fetch_weather(missing, start, end))
+    for node in missing:
+        _CACHE[(node, start)] = (now, end, out[node])
+    return out
+
+
+def _fetch_weather(nodes, start, end):
     fmt = "%Y-%m-%dT%H:%M"
     batches = [nodes[i:i + OPEN_METEO_BATCH] for i in range(0, len(nodes), OPEN_METEO_BATCH)]
 

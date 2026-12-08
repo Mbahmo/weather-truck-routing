@@ -83,6 +83,18 @@ class GeoTest(SimpleTestCase):
             self.assertLessEqual(nearest, 30 * geo.METERS_PER_MILE)
 
 
+class WeatherCacheTest(SimpleTestCase):
+    def test_reuses_forecasts_for_same_start_and_shorter_window(self):
+        start = datetime(2030, 1, 1, tzinfo=timezone.utc)
+        series = {"wind": [1.0], "gust": [1.0], "rain": [0.0], "snow": [0.0]}
+        fetch = mock.Mock(side_effect=lambda nodes, s, e: {n: series for n in nodes})
+        with mock.patch.object(providers, "_fetch_weather", fetch):
+            providers.hourly_weather([(1.0, 2.0)], start, start + timedelta(hours=48))
+            providers.hourly_weather([(1.0, 2.0)], start, start + timedelta(hours=24))
+            providers.hourly_weather([(1.0, 2.0)], start, start + timedelta(hours=60))
+        self.assertEqual([len(c.args[0]) for c in fetch.call_args_list], [1, 0, 1])
+
+
 class PlanEndpointTest(SimpleTestCase):
     """Full pipeline with providers faked: no network."""
 

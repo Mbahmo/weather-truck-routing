@@ -7,12 +7,15 @@ from datetime import timedelta
 from . import geo, providers, risk
 
 ROUTE_COUNT = 3
-WEATHER_GRID_DEG = 0.1  # ~7 mi; finer than most forecast models, so snapping loses nothing real
+# Checkpoints snap to a weather grid so overlapping routes share one forecast. 0.1° (~7 mi) is
+# finer than the forecast models; long trips at 10-mile spacing coarsen it to stay within quota.
+WEATHER_GRID_DEGS = [0.1, 0.15, 0.2, 0.25]
 HEATMAP_HOURS = 48
 CORRIDOR_RADIUS_MILES = 30
-# Open-Meteo's free tier counts each location as one call (600/min). Stay well under it.
-MAX_WEATHER_NODES = 450
-MIN_HEATMAP_NODES = 80
+# Open-Meteo's free tier counts each location as one call (600/min). One plan stays near half that.
+MAX_CHECKPOINT_NODES = 220
+MAX_WEATHER_NODES = 300
+MIN_HEATMAP_NODES = 60
 HEATMAP_CELL_SIZES = [0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1.0, 1.5, 2.0]  # multiples of WEATHER_GRID_DEG
 
 
@@ -30,15 +33,20 @@ def plan_trip(origin_q, destination_q, depart_at, load_lb, interval_miles):
 
     # One weather fetch for every checkpoint and heatmap cell, over the whole time window.
     start = depart_at.replace(minute=0, second=0, microsecond=0)
-    longest = max(r["duration_s"] for r in routes)
-    end = max(start + timedelta(hours=HEATMAP_HOURS), depart_at + timedelta(seconds=longest + 3600))
-    cp_nodes = {geo.snap(cp["lat"], cp["lon"], WEATHER_GRID_DEG) for r in routes for cp in r["checkpoints"]}
+    # Whole 12-hour blocks, so the next plan from the same hour can reuse cached forecasts.
+    hours = max(HEATMAP_HOURS, (max(r["duration_s"] for r in routes) + 7200) / 3600)
+    end = start + timedelta(hours=12 * math.ceil(hours / 12))
+    all_cps = [cp for r in routes for cp in r["checkpoints"]]
+    for grid in WEATHER_GRID_DEGS:
+        cp_nodes = {geo.snap(cp["lat"], cp["lon"], grid) for cp in all_cps}
+        if len(cp_nodes) <= MAX_CHECKPOINT_NODES:
+            break
     heat_cell, heat_nodes = _heatmap_grid(routes, MAX_WEATHER_NODES - len(cp_nodes))
     weather = providers.hourly_weather(sorted(cp_nodes | set(heat_nodes)), start, end)
 
     out_routes = []
     for r in routes:
-        cps = [_score_checkpoint(cp, weather, start, depart_at, load_lb) for cp in r["checkpoints"]]
+        cps = [_score_checkpoint(cp, weather, grid, start, depart_at, load_lb) for cp in r["checkpoints"]]
         out_routes.append({
             "id": r["id"],
             "label": f"Route {'ABC'[r['id']]}",
@@ -60,6 +68,7 @@ def plan_trip(origin_q, destination_q, depart_at, load_lb, interval_miles):
         "departure": depart_at.isoformat(),
         "load_lb": load_lb,
         "interval_miles": interval_miles,
+        "weather_grid_deg": grid,
         "routes": out_routes,
         "recommendation": {"route_id": out_routes[0]["id"], "reason": reason},
         "heatmap": _heatmap(heat_nodes, heat_cell, weather, start, load_lb),
@@ -106,8 +115,8 @@ def _hour_index(t, start, n):
     return min(max(round((t - start).total_seconds() / 3600), 0), n - 1)
 
 
-def _score_checkpoint(cp, weather, start, depart_at, load_lb):
-    w = weather[geo.snap(cp["lat"], cp["lon"], WEATHER_GRID_DEG)]
+def _score_checkpoint(cp, weather, grid, start, depart_at, load_lb):
+    w = weather[geo.snap(cp["lat"], cp["lon"], grid)]
     eta = depart_at + timedelta(seconds=cp["elapsed_s"])
     h = _hour_index(eta, start, len(w["wind"]))
     level, reasons = risk.classify(w["wind"][h], w["rain"][h], w["snow"][h], load_lb)

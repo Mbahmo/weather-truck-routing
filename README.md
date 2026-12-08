@@ -26,7 +26,9 @@ data. The slider never calls the server.
    so checkpoint miles add up to the route length. See `backend/routing/geo.py`.
 3. **Weather.** Open-Meteo hourly: sustained 10 m wind (mph), rain + showers (in/hr), snowfall
    (in/hr). Each checkpoint uses the forecast hour nearest its ETA. Points snap to a 0.1° grid (~7 mi,
-   finer than the forecast models) so overlapping routes share one forecast.
+   finer than the forecast models) so overlapping routes share one forecast. Very long trips at
+   10-mile spacing coarsen this grid (up to 0.25°) to stay inside the free API quota; the response
+   reports the grid used as `weather_grid_deg`. Forecasts are cached for 30 minutes per warm instance.
 4. **Risk.** `backend/routing/risk.py` implements the table exactly. The worst of wind, rain and snow
    wins. Load rules: ≥55 mph is No Travel for any load; 45–54 mph with >30,000 lb is No Travel;
    35–44 mph with >40,000 lb is Severe.
@@ -72,6 +74,7 @@ deploys.
 
 ## Limits
 
-- Open-Meteo's free tier allows 600 locations per minute; one plan uses at most ~450, so two plans
-  in the same minute may hit the limit (the app says so).
+- Open-Meteo's free tier allows 600 locations per minute, per IP; one uncached plan uses at most
+  ~300. Vercel functions share outbound IPs, so a burst of plans can still hit the limit; the app
+  then says "try again in a minute".
 - TomTom's free tier allows 2,500 requests per day; one plan uses 3–5.
