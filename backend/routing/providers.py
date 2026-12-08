@@ -39,12 +39,17 @@ def _get(url, params, what):
 
 
 def geocode(query):
-    data = _get(
-        f"https://api.tomtom.com/search/2/geocode/{quote(query, safe='')}.json",
-        {"key": _tomtom_key(), "limit": 1},
-        "Geocoding",
-    )
-    results = data.get("results") or []
+    # US first: unrestricted search reads "Golden, CO" as Golden, BC. Fall back for other countries.
+    results = []
+    for country in ({"countrySet": "US"}, {}):
+        data = _get(
+            f"https://api.tomtom.com/search/2/geocode/{quote(query, safe='')}.json",
+            {"key": _tomtom_key(), "limit": 1, **country},
+            "Geocoding",
+        )
+        results = data.get("results") or []
+        if results:
+            break
     if not results:
         raise ProviderError(f"Could not find '{query}'.")
     r = results[0]

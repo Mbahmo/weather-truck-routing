@@ -30,7 +30,8 @@ data. The slider never calls the server. On Vercel, `/api/*` is routed to Django
 
 ## How a plan is built
 
-1. **Geocode.** Origin and destination via TomTom Search, both at once.
+1. **Geocode.** Origin and destination via TomTom Search, both at once. US matches are preferred
+   (unrestricted search reads "Golden, CO" as Golden, BC); other countries are the fallback.
 2. **Routes.** TomTom truck routing (`travelMode=truck`, gross weight = load + 35,000 lb
    tractor-trailer tare, traffic on, `maxAlternatives=2`). If TomTom returns fewer than 3 routes
    (common on short trips), the backend forces detours through points beside the route midpoint
